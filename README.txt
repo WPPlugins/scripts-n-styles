@@ -1,11 +1,10 @@
 === Scripts n Styles ===
 Contributors: WraithKenny, Touvan
-Donate link: http://wordpressfoundation.org/donate/
 Tags: admin, CSS, javascript, code, custom, Style
 Requires at least: 3.3
-Tested up to: 3.3
-Stable tag: 3.0.3
-License: GPLv2 or later
+Tested up to: 3.4-beta3
+Stable tag: 3.1
+License: GPLv3 or later
 
 This plugin allows Admin users to individually add custom CSS, Classes and JavaScript directly to Post, Pages or any other custom post types.
 
@@ -53,8 +52,13 @@ Sure, if you are an Admin, just go to the plugin editor and wipe out the uninsta
 
 == Changelog ==
 
+= 3.1 =
+* Feature: Dynamic Shortcodes.
+* Feature: LESS.js support.
+* Bug Fix: Proper output escaping.
+
 = 3.0.3 =
-* Bug Fix: formatting on ajax
+* Bug Fix: wpautop formatting.
 
 = 3.0.2 =
 * Bug Fix: Fatal Error on post save
@@ -103,8 +107,11 @@ Sure, if you are an Admin, just go to the plugin editor and wipe out the uninsta
 
 == Upgrade Notice ==
 
+= 3.1 =
+New Features and Bug fixes
+
 = 3.0.3 =
-Bug Fix: formatting on ajax
+Bug fix (wpauto issue)
 
 = 3.0.2 =
 Bug fix
