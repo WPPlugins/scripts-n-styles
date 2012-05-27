@@ -1,9 +1,9 @@
 === Scripts n Styles ===
-Contributors: WraithKenny, Touvan
+Contributors: WraithKenny, CaptainN
 Tags: admin, CSS, javascript, code, custom, Style
 Requires at least: 3.3
 Tested up to: 3.4-beta3
-Stable tag: 3.1
+Stable tag: 3.1.1
 License: GPLv3 or later
 
 This plugin allows Admin users to individually add custom CSS, Classes and JavaScript directly to Post, Pages or any other custom post types.
@@ -16,7 +16,9 @@ Admin's can also add classes to the TinyMCE "Formats" dropdown which users can u
 
 Because only well trusted users should ever be allowed to insert JavaScript directly into the pages of your site, this plugin restricts usage to admin type users. Admin's have access to even more sensitive areas by definition, so that should be relatively safe ;)
 
-A few notes about the implementation:
+### Notes 
+
+About the implementation: 
 
 *   Admin users, or more specifically, *any user with the `manage_options` and `unfiltered_html` capabilities* (which by default is *only* the admin type user) can use this plugin's functionality. Some plugins extend user rolls, and so this plugin would naturally extend include rolls that have the appropriate capability.
 *   CSS Styles are embeded, not linked, at the bottom of the `head` element with `style` tags by using `wp-head`. If your theme doesn't have this hook, this plugin (as well as most others) won't work.
@@ -51,6 +53,9 @@ Sure, if you are an Admin, just go to the plugin editor and wipe out the uninsta
 6. Your styles are reflected in the Editor.
 
 == Changelog ==
+
+= 3.1.1 =
+* Add (fix) CodeMirror Themes
 
 = 3.1 =
 * Feature: Dynamic Shortcodes.
@@ -106,6 +111,9 @@ Sure, if you are an Admin, just go to the plugin editor and wipe out the uninsta
 * Initial Release.
 
 == Upgrade Notice ==
+
+= 3.1.1 =
+Add (fix) CodeMirror Themes
 
 = 3.1 =
 New Features and Bug fixes
