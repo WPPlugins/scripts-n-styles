@@ -2,8 +2,8 @@
 Contributors: WraithKenny, CaptainN
 Tags: admin, CSS, javascript, code, custom, Style
 Requires at least: 4.7.2
-Tested up to: 4.7.3
-Stable tag: 3.4.0
+Tested up to: 4.8
+Stable tag: 3.4.1
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -57,6 +57,9 @@ Sure, if you are an Admin, just go to the plugin editor and wipe out the uninsta
 6. Your styles are reflected in the Editor.
 
 == Changelog ==
+
+= 3.4.1 =
+* Fix meta box saving.
 
 = 3.4 =
 * Add option to not delete data on uninstall

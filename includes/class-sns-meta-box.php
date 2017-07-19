@@ -333,6 +333,7 @@ class SnS_Admin_Meta_Box
 		*/
 
 		$SnS = get_post_meta( $post_id, '_SnS', true );
+		$SnS = is_array( $SnS ) ? $SnS: array(); // Something changed in PHP 7/WP 4.8
 		$scripts = isset( $SnS['scripts'] ) ? $SnS[ 'scripts' ]: array();
 		$styles  = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
 
