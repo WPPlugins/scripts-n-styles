@@ -46,6 +46,12 @@ class SnS_Global_Page
 			'SnS_options' );
 
 		add_settings_section(
+			'global_html',
+			__( 'Blog Wide HTML', 'scripts-n-styles' ),
+			array( __CLASS__, 'global_html_section' ),
+			SnS_Admin::MENU_SLUG );
+
+		add_settings_section(
 			'global_styles',
 			__( 'Blog Wide CSS Styles', 'scripts-n-styles' ),
 			array( __CLASS__, 'global_styles_section' ),
@@ -71,6 +77,38 @@ class SnS_Global_Page
 			SnS_Admin::MENU_SLUG,
 			'global_scripts',
 			array( 'label_for' => 'coffee' ) );
+		add_settings_field(
+			'html_in_head',
+			__( '<strong>HTML<br>(<code>head</code> tag):</strong> ', 'scripts-n-styles' ),
+			array( 'SnS_Form', 'textarea' ),
+			SnS_Admin::MENU_SLUG,
+			'global_html',
+			array(
+				'label_for' => 'html_in_head',
+				'setting' => 'SnS_options',
+				'class' => 'code html',
+				'wrap_class' => 'html',
+				'rows' => 5,
+				'cols' => 40,
+				'style' => 'min-width: 500px; width:97%;',
+				'description' => __( '<span class="description" style="max-width: 500px; display: inline-block;">The HTML will be included in <code>&lt;head></code> element of your pages.</span>', 'scripts-n-styles' )
+			) );
+		add_settings_field(
+			'html_in_footer',
+			__( '<strong>HTML<br>(end of the <code>body</code> tag):</strong> ', 'scripts-n-styles' ),
+			array( 'SnS_Form', 'textarea' ),
+			SnS_Admin::MENU_SLUG,
+			'global_html',
+			array(
+				'label_for' => 'html_in_footer',
+				'setting' => 'SnS_options',
+				'class' => 'code html',
+				'wrap_class' => 'html',
+				'rows' => 5,
+				'cols' => 40,
+				'style' => 'min-width: 500px; width:97%;',
+				'description' => __( '<span class="description" style="max-width: 500px; display: inline-block;">The HTML will be included at the bottom of the <code>&lt;body></code> element of your pages.</span>', 'scripts-n-styles' )
+			) );
 		add_settings_field(
 			'styles',
 			__( '<strong>CSS Styles:</strong> ', 'scripts-n-styles' ),
@@ -139,6 +177,10 @@ class SnS_Global_Page
 	static function enqueue_scripts( $value, $page, $action, $new, $old ) {
 		if ( empty( $new['enqueue_scripts'] ) && ! empty( $old['enqueue_scripts'] ) )
 			unset( $value['enqueue_scripts'] );
+		if ( ! empty( $value['enqueue_scripts'] ) && ! array_intersect( $value['enqueue_scripts'], Scripts_n_Styles::get_wp_registered() ) == $value['enqueue_scripts'] ) {
+			add_settings_error( $page, 'settings_updated', __( 'Invalid value for Enqueue Scripts.' ), 'error' );
+			return $old;
+		}
 		return $value;
 	}
 
@@ -198,5 +240,17 @@ class SnS_Global_Page
 		</div>
 		<?php
 	}
+
+	/**
+	 * Settings Page
+	 * Outputs Description text for the Global Section.
+	 */
+	static function global_html_section() {
+		?>
+		<div style="max-width: 55em;">
+			<p><?php _e( 'HTML entered here will be included in <em>every page (and post) of your site</em>, including the homepage and archives. The code will appear <strong>before</strong> HTML added to individual posts and pages.', 'scripts-n-styles' )?></p>
+			<p><?php _e( 'You can place <strong>any</strong> HTML here. In the <code>head</code> tag, please stick to appropriate elements, like <code>script</code>, <code>style</code>, <code>link</code>, and <code>meta</code> html tags.' ); ?></p>
+		</div>
+		<?php
+	}
 }
-?>

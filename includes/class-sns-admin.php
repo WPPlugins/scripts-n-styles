@@ -8,7 +8,7 @@
  */
 
 require_once( 'class-sns-meta-box.php' );
-require_once( 'class-sns-code-editor.php' );
+// require_once( 'class-sns-code-editor.php' );
 require_once( 'class-sns-settings-page.php' );
 require_once( 'class-sns-usage-page.php' );
 require_once( 'class-sns-global-page.php' );
@@ -33,8 +33,8 @@ class SnS_Admin
 	 */
 	static function init() {
 		add_action( 'admin_menu', array( 'SnS_Admin_Meta_Box', 'init' ) );
-		add_action( 'admin_menu', array( 'SnS_Admin_Code_Editor', 'init' ) );
-		add_action( 'network_admin_menu', array( 'SnS_Admin_Code_Editor', 'init' ) );
+		// add_action( 'admin_menu', array( 'SnS_Admin_Code_Editor', 'init' ) );
+		// add_action( 'network_admin_menu', array( 'SnS_Admin_Code_Editor', 'init' ) );
 
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 
@@ -90,10 +90,8 @@ class SnS_Admin
 		$options = get_option( 'SnS_options' );
 		$page = $_REQUEST[ 'page' ];
 		?>
-		<?php screen_icon(); ?>
 		<h2>Scripts n Styles</h2>
 		<?php if ( ! isset( $options[ 'menu_position' ] ) || 'options-general.php' != $options[ 'menu_position' ] ) settings_errors(); ?>
-		<?php screen_icon( 'none' ); ?>
 		<h3 class="nav-tab-wrapper">
 			<a class="nav-tab<?php echo ( self::MENU_SLUG == $page )               ? ' nav-tab-active': ''; ?>" href="<?php menu_page_url( self::MENU_SLUG );               ?>"><?php _e( 'Global',   'scripts-n-styles' ); ?></a>
 			<a class="nav-tab<?php echo ( self::MENU_SLUG . '_hoops' == $page )    ? ' nav-tab-active': ''; ?>" href="<?php menu_page_url( self::MENU_SLUG . '_hoops' );    ?>"><?php _e( 'Hoops',   'scripts-n-styles' ); ?></a>
@@ -145,6 +143,9 @@ class SnS_Admin
 		if ( ! $options ) $options = array();
 		$options[ 'version' ] = Scripts_n_Styles::VERSION;
 		update_option( 'SnS_options', $options );
+
+		// Meta upgrade generally unneeded anymore.
+		return;
 
 		/*
 		 * upgrade proceedure
@@ -202,5 +203,3 @@ class SnS_Admin
 	}
 
 }
-
-?>

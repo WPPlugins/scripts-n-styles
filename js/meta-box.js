@@ -2,8 +2,13 @@ jQuery( document ).ready( function( $ ) {
 
 	var context = '#SnS_meta_box',
 		currentCodeMirror = [], keys = [],
+		gutenMCE = false,
 		nonce = $( '#scripts_n_styles_noncename' ).val(),
 		theme = codemirror_options.theme ? codemirror_options.theme: 'default';
+
+	if ( window.wpEditorL10n && wpEditorL10n.tinymce && wpEditorL10n.tinymce.settings ) {
+		gutenMCE = wpEditorL10n.tinymce.settings;
+	}
 
 	// For CPTs that don't have an editor, prevent "tinyMCEPreInit is 'undefined'"
 	var initDatas = ( typeof tinyMCEPreInit !== 'undefined' && tinyMCEPreInit.mceInit ) ? tinyMCEPreInit.mceInit: false;
@@ -34,7 +39,20 @@ jQuery( document ).ready( function( $ ) {
 
 	refreshDeleteBtns();
 
-
+	if ( gutenMCE && wp.data && wp.data.select ) {
+		var editPost = wp.data.select( 'core/edit-post' );
+		wp.data.subscribe( function() {
+			if ( editPost.isSavingMetaBoxes() ) {
+				$( currentCodeMirror ).each( function() {
+					this.save();
+				});
+			} else {
+				$( currentCodeMirror ).each( function() {
+					this.refresh();
+				});
+			}
+		});
+	}
 
 	$('#sns-ajax-update-scripts').click(function( event ){
 		event.preventDefault();
@@ -47,6 +65,19 @@ jQuery( document ).ready( function( $ ) {
 		args.scripts_in_head = $( '#SnS_scripts_in_head' ).val();
 
 		$.post( ajaxurl, args, function() { refreshMCE(); } );
+	});
+
+	$('#sns-ajax-update-html').click(function( event ){
+		event.preventDefault();
+		$(this).next().show();
+		$(currentCodeMirror).each(function (){ this.save(); });
+		var args = { _ajax_nonce: nonce, post_id: $( '#post_ID' ).val(), };
+
+		args.action = 'sns_html';
+		args.html_in_footer = $( '#SnS_html_in_footer' ).val();
+		args.html_in_head = $( '#SnS_html_in_head' ).val();
+
+		$.post( ajaxurl, args, function(res) { console.log('post sent'); refreshMCE(); } );
 	});
 
 	$('#sns-ajax-update-styles').click(function( event ){
@@ -192,30 +223,40 @@ jQuery( document ).ready( function( $ ) {
 	 * Returns the body_class of TinyMCE minus the Scripts n Styles values.
 	 */
 	function getMCEBodyClasses() {
-		var t = [], a = [];
-		$(keys).each(function(index, element) {
+		var t = [],
+			a = [],
+			b = [],
+			c = [];
+		if ( gutenMCE.body_class ) {
+			b = gutenMCE.body_class.trim().split( ' ' );
+		}
+		$( keys ).each( function( index, element ) {
 			var data = initDatas[element];
-			if ( data.body_class )
-				t = data.body_class.split(' ');
+			if ( data.body_class ) {
+				t = data.body_class.split( ' ' );
+			}
 
-			var bc = $('#SnS_classes_body').val().split(' ');
-			var pc = $('#SnS_classes_post').val().split(' ');
-			var p;
+			var bc = $( '#SnS_classes_body' ).val().split( ' ' ),
+				pc = $( '#SnS_classes_post' ).val().split( ' ' ),
+				p;
 			for ( var i = 0; i < t.length; i++ ) {
-				p = $.inArray( bc[i], t )
-				if ( -1 != p )
+				p = $.inArray( bc[i], t );
+				if ( -1 != p ) {
 					t.splice( p, 1 );
+				}
 			}
 			for ( var i = 0; i < t.length; i++ ) {
-				p = $.inArray( pc[i], t )
-				if ( -1 != p )
+				p = $.inArray( pc[i], t );
+				if ( -1 != p ) {
 					t.splice( p, 1 );
+				}
 			}
-			t = t.join(' ');
+			t = t.join( ' ' );
 
 			a[element] = t;
 		});
-		return a;
+		c = a.concat( b );
+		return c;
 	}
 
 	/*
@@ -229,6 +270,14 @@ jQuery( document ).ready( function( $ ) {
 			 + ' '
 			 + '<span class="sns-ajax-loading"><span class="spinner" style="display: inline-block;"></span></span>'
 			 + '</div>'
+			);
+
+		$('#SnS_html-tab').append(
+			'<div class="sns-ajax-wrap">'
+				+ '<a id="sns-ajax-update-html" href="#" class="button">Update HTML</a>'
+				+ ' '
+				+ '<span class="sns-ajax-loading"><span class="spinner" style="display: inline-block;"></span></span>'
+				+ '</div>'
 			);
 
 		$('#SnS_styles-tab').append(
@@ -352,6 +401,15 @@ jQuery( document ).ready( function( $ ) {
 					indentUnit: 4,
 					indentWithTabs: true
 				};
+			else if ( $(this).hasClass( 'html' ) )
+				settings = {
+					mode: "text/html",
+					theme: theme,
+					lineNumbers: true,
+					tabMode: "shift",
+					indentUnit: 4,
+					indentWithTabs: true
+				};
 			else if ( $(this).hasClass( 'css' ) )
 				settings = {
 					mode: "text/css",
@@ -403,47 +461,57 @@ jQuery( document ).ready( function( $ ) {
 	 * Refresh after AJAX.
 	 */
 	function refreshDeleteBtns() {
+
+		// responsible for clearing out Delete Buttons, and Adding new ones.
+		// initData should always contain the latest settings.
+		var formats = [];
+
 		$(keys).each(function(index, key) {
 			var initData = initDatas[key]
-
-			// responsible for clearing out Delete Buttons, and Adding new ones.
-			// initData should always contain the latest settings.
 			if ( initData.style_formats && initData.style_formats.length ) {
-				$( '#delete-mce-dropdown-names .sns-ajax-delete-p' ).remove();
-				$( '#delete-mce-dropdown-names', context ).show();
-				var formats = initData.style_formats;
-				for ( var i = 0; i < formats.length; i++ ) {
-					var deleteBtn = {};
-					if ( formats[i].inline ) {
-						deleteBtn.element =  formats[i].inline;
-						deleteBtn.wrapper = '';
-					} else if ( formats[i].block ) {
-						deleteBtn.element =  formats[i].block;
-						if ( formats[i].wrapper )
-							deleteBtn.wrapper = ' (wrapper)';
-						else
-							deleteBtn.wrapper = '';
-					} else if ( formats[i].selector ) {
-						deleteBtn.element =  formats[i].selector;
-						deleteBtn.wrapper = '';
-					} else {
-						console.log( 'ERROR!' );
-					}
-					deleteBtn.title = formats[i].title;
-					deleteBtn.classes = formats[i].classes;
-					$( '#instructions-mce-dropdown-names', context ).after(
-						'<p class="sns-ajax-delete-p"><a title="delete" class="sns-ajax-delete" id="'
-						+ deleteBtn.title + '">X</a> "'
-						+ deleteBtn.title + '" <code>&lt;'
-						+ deleteBtn.element + ' class="'
-						+ deleteBtn.classes + '"&gt;</code>'
-						+ deleteBtn.wrapper + '</p>'
-					);
-				}
-			} else {
-				$( '#delete-mce-dropdown-names', context ).hide();
+				formats = initData.style_formats;
 			}
 		});
+		if ( gutenMCE.style_formats && gutenMCE.style_formats.length ) {
+			formats = gutenMCE.style_formats;
+		}
+
+		if ( ! formats.length ) {
+			$( '#delete-mce-dropdown-names', context ).hide();
+			return;
+		}
+
+		$( '#delete-mce-dropdown-names .sns-ajax-delete-p' ).remove();
+		$( '#delete-mce-dropdown-names', context ).show();
+
+		for ( var i = 0; i < formats.length; i++ ) {
+			var deleteBtn = {};
+			if ( formats[i].inline ) {
+				deleteBtn.element =  formats[i].inline;
+				deleteBtn.wrapper = '';
+			} else if ( formats[i].block ) {
+				deleteBtn.element =  formats[i].block;
+				if ( formats[i].wrapper )
+					deleteBtn.wrapper = ' (wrapper)';
+				else
+					deleteBtn.wrapper = '';
+			} else if ( formats[i].selector ) {
+				deleteBtn.element =  formats[i].selector;
+				deleteBtn.wrapper = '';
+			} else {
+				console.log( 'ERROR!' );
+			}
+			deleteBtn.title = formats[i].title;
+			deleteBtn.classes = formats[i].classes;
+			$( '#instructions-mce-dropdown-names', context ).after(
+				'<p class="sns-ajax-delete-p"><a title="delete" class="sns-ajax-delete" id="'
+				+ deleteBtn.title + '">X</a> "'
+				+ deleteBtn.title + '" <code>&lt;'
+				+ deleteBtn.element + ' class="'
+				+ deleteBtn.classes + '"&gt;</code>'
+				+ deleteBtn.wrapper + '</p>'
+			);
+		}
 	}
 	function refreshBodyClass( data ) {
 		$(keys).each(function(index, key) {
@@ -452,50 +520,58 @@ jQuery( document ).ready( function( $ ) {
 		refreshMCE();
 	}
 	function refreshStyleFormats( data ) {
+		var initData = false;
 		$(keys).each(function(index, key) {
-			var initData = initDatas[key]
-			// error check
-			//console.log(data.classes_mce);
-			if ( typeof data.classes_mce === 'undefined' ) {
-				console.log( data );
-				/*$( '.sns-ajax-loading' ).hide();
-				return;*/ // Don't block
-			} else if ( data.classes_mce.length && data.classes_mce != 'Empty' ) {
-				var style_formats = [];
+			initData = initDatas[key];
+		});
+		if ( ! initData && gutenMCE ) {
+			initData = gutenMCE;
+		}
 
-				for ( var i = 0; i < data.classes_mce.length; i++ ) { // loop returned classes_mce
-					var format = {};
-					format.title = data.classes_mce[i].title;
+		// error check
+		//console.log(data.classes_mce);
+		if ( typeof data.classes_mce === 'undefined' ) {
+			console.log( data );
+			/*$( '.sns-ajax-loading' ).hide();
+			return;*/ // Don't block
+		} else if ( data.classes_mce.length && data.classes_mce != 'Empty' ) {
+			var style_formats = [];
 
-					if ( data.classes_mce[i].inline )
-						format.inline = data.classes_mce[i].inline;
-					else if ( data.classes_mce[i].block ) {
-						format.block = data.classes_mce[i].block;
-						if (data.classes_mce[i].wrapper)
-							format.wrapper = true;
-					} else if ( data.classes_mce[i].selector )
-						format.selector = data.classes_mce[i].selector;
-					else
-						console.log('dropdown format has bad type.');
+			for ( var i = 0; i < data.classes_mce.length; i++ ) { // loop returned classes_mce
+				var format = {};
+				format.title = data.classes_mce[i].title;
 
-					format.classes = data.classes_mce[i].classes;
-					style_formats.push( format );
-				}
+				if ( data.classes_mce[i].inline )
+					format.inline = data.classes_mce[i].inline;
+				else if ( data.classes_mce[i].block ) {
+					format.block = data.classes_mce[i].block;
+					if (data.classes_mce[i].wrapper)
+						format.wrapper = true;
+				} else if ( data.classes_mce[i].selector )
+					format.selector = data.classes_mce[i].selector;
+				else
+					console.log('dropdown format has bad type.');
+
+				format.classes = data.classes_mce[i].classes;
+				style_formats.push( format );
+			}
+			if ( initData ) {
 				initData.style_formats = style_formats;
-
 				if ( initData.toolbar2.indexOf( "styleselect" ) == -1 ) {
 					var tempString = "styleselect,";
 					initData.toolbar2 = tempString.concat(initData.toolbar2);
 				}
+			}
 
-				$( '#delete-mce-dropdown-names', context ).show();
-			} else {
+			$( '#delete-mce-dropdown-names', context ).show();
+		} else {
+			if ( initData ) {
 				delete initData.style_formats;
 				initData.toolbar2 = initData.toolbar2.replace("styleselect,", "");
-
-				$( '#delete-mce-dropdown-names', context ).hide();
 			}
-		});
+			$( '#delete-mce-dropdown-names', context ).hide();
+		}
+
 		refreshDeleteBtns();
 		refreshMCE();
 	}
@@ -575,6 +651,9 @@ jQuery( document ).ready( function( $ ) {
 		$( '.sns-ajax-loading' ).hide();
 	}
 	function refreshMCEhelper( ed ) {
+		if ( gutenMCE ) {
+			return;
+		}
 		ed.save();
 		ed.destroy();
 		ed.remove();
@@ -584,5 +663,4 @@ jQuery( document ).ready( function( $ ) {
 		ed.render();
 		ed.hide();
 	}
-
 });

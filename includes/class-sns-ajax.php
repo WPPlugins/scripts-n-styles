@@ -6,11 +6,13 @@ class SnS_AJAX
 		add_action( 'wp_ajax_sns_update_tab', array( __CLASS__, 'update_tab' ) );
 		// TinyMCE requests a css file.
 		add_action( 'wp_ajax_sns_tinymce_styles', array( __CLASS__, 'tinymce_styles' ) );
+		add_action( 'wp_ajax_nopriv_sns_tinymce_styles', array( __CLASS__, 'tinymce_styles' ) );
 
 		// Ajax Saves.
 		add_action( 'wp_ajax_sns_classes', array( __CLASS__, 'classes' ) );
 		add_action( 'wp_ajax_sns_scripts', array( __CLASS__, 'scripts' ) );
 		add_action( 'wp_ajax_sns_styles', array( __CLASS__, 'styles' ) );
+		add_action( 'wp_ajax_sns_html', array( __CLASS__, 'html' ) );
 		add_action( 'wp_ajax_sns_dropdown', array( __CLASS__, 'dropdown' ) );
 		add_action( 'wp_ajax_sns_delete_class', array( __CLASS__, 'delete_class' ) );
 		add_action( 'wp_ajax_sns_shortcodes', array( __CLASS__, 'shortcodes' ) );
@@ -118,13 +120,12 @@ class SnS_AJAX
 		exit();
 	}
 	static function tinymce_styles() {
-		check_ajax_referer( 'sns_tinymce_styles' );
-
 		if ( empty( $_REQUEST[ 'post_id' ] ) ) exit( 'Bad post ID.' );
 		$post_id = absint( $_REQUEST[ 'post_id' ] );
 
 		$options = get_option( 'SnS_options' );
 		$SnS = get_post_meta( $post_id, '_SnS', true );
+		$SnS = is_array( $SnS ) ? $SnS: array();
 		$styles = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
 
 		header('Content-Type: text/css; charset=UTF-8');
@@ -146,6 +147,7 @@ class SnS_AJAX
 
 		$post_id = absint( $_REQUEST[ 'post_id' ] );
 		$SnS = get_post_meta( $post_id, '_SnS', true );
+		$SnS = is_array( $SnS ) ? $SnS: array();
 		$styles = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
 
 		$styles = self::maybe_set( $styles, 'classes_body' );
@@ -176,6 +178,7 @@ class SnS_AJAX
 
 		$post_id = absint( $_REQUEST[ 'post_id' ] );
 		$SnS = get_post_meta( $post_id, '_SnS', true );
+		$SnS = is_array( $SnS ) ? $SnS: array();
 		$scripts = isset( $SnS['scripts'] ) ? $SnS[ 'scripts' ]: array();
 
 		$scripts = self::maybe_set( $scripts, 'scripts_in_head' );
@@ -197,6 +200,37 @@ class SnS_AJAX
 
 		exit();
 	}
+	static function html() {
+		check_ajax_referer( Scripts_n_Styles::$file );
+		if ( ! current_user_can( 'unfiltered_html' ) || ! current_user_can( 'edit_posts' ) ) exit( 'Insufficient Privileges.' );
+
+		if ( empty( $_REQUEST[ 'post_id' ] ) ) exit( 'Bad post ID.' );
+		if ( ! isset( $_REQUEST[ 'html_in_footer' ], $_REQUEST[ 'html_in_head' ] ) ) exit( 'Data incorrectly sent.' );
+
+		$post_id = absint( $_REQUEST[ 'post_id' ] );
+		$SnS = get_post_meta( $post_id, '_SnS', true );
+		$SnS = is_array( $SnS ) ? $SnS: array();
+		$html = isset( $SnS['html'] ) ? $SnS[ 'html' ]: array();
+
+		$html = self::maybe_set( $html, 'html_in_head' );
+		$html = self::maybe_set( $html, 'html_in_footer' );
+
+		if ( empty( $html ) ) {
+			if ( isset( $SnS['html'] ) )
+				unset( $SnS['html'] );
+		} else {
+			$SnS[ 'html' ] = $html;
+		}
+		self::maybe_update( $post_id, '_SnS', $SnS );
+
+		header('Content-Type: application/json; charset=UTF-8');
+		echo json_encode( array(
+			"html_in_footer" => $_REQUEST[ 'html_in_footer' ]
+			, "html_in_head" => $_REQUEST[ 'html_in_head' ]
+		) );
+
+		exit();
+	}
 	static function styles() {
 		check_ajax_referer( Scripts_n_Styles::$file );
 		if ( ! current_user_can( 'unfiltered_html' ) || ! current_user_can( 'edit_posts' ) ) exit( 'Insufficient Privileges.' );
@@ -206,6 +240,7 @@ class SnS_AJAX
 
 		$post_id = absint( $_REQUEST[ 'post_id' ] );
 		$SnS = get_post_meta( $post_id, '_SnS', true );
+		$SnS = is_array( $SnS ) ? $SnS: array();
 		$styles = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
 
 		$styles = self::maybe_set( $styles, 'styles' );
@@ -242,6 +277,7 @@ class SnS_AJAX
 		$post_id = absint( $_REQUEST[ 'post_id' ] );
 
 		$SnS = get_post_meta( $post_id, '_SnS', true );
+		$SnS = is_array( $SnS ) ? $SnS: array();
 		$styles = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
 
 		if ( ! isset( $styles[ 'classes_mce' ] ) ) $styles[ 'classes_mce' ] = array();
@@ -266,6 +302,7 @@ class SnS_AJAX
 		if ( empty( $_REQUEST[ 'post_id' ] ) ) exit( 'Bad post ID.' );
 		$post_id = absint( $_REQUEST[ 'post_id' ] );
 		$SnS = get_post_meta( $post_id, '_SnS', true );
+		$SnS = is_array( $SnS ) ? $SnS: array();
 		$styles = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
 
 		$title = $_REQUEST[ 'delete' ];
@@ -306,6 +343,7 @@ class SnS_AJAX
 
 		$post_id = absint( $_REQUEST[ 'post_id' ] );
 		$SnS = get_post_meta( $post_id, '_SnS', true );
+		$SnS = is_array( $SnS ) ? $SnS: array();
 		$shortcodes = isset( $SnS[ 'shortcodes' ] ) ? $SnS[ 'shortcodes' ]: array();
 		$message = '';
 		$code = 0;
@@ -412,4 +450,3 @@ class SnS_AJAX
 		}
 	}
 }
-?>

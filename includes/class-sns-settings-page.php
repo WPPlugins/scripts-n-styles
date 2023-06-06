@@ -184,4 +184,3 @@ function hello($who) {
 		<?php
 	}
 }
-?>

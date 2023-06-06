@@ -191,4 +191,3 @@ class SnS_Hoops_Page
 		<?php
 	}
 }
-?>

@@ -87,4 +87,3 @@ class SnS_Usage_Page
 		$usageTable->display();
 	}
 }
-?>

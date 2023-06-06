@@ -20,13 +20,14 @@ class SnS_Admin_Meta_Box
 	 * Initializing method.
 	 */
 	static function init() {
-		add_action( 'add_meta_boxes', array( __CLASS__, 'add_meta_boxes' ) );
+		add_action( 'current_screen', array( __CLASS__, 'add_meta_boxes' ) );
 		add_action( 'save_post', array( __CLASS__, 'save_post' ) );
 	}
 
 	static function mce_buttons_2( $buttons ) {
 		global $post;
 		$SnS = get_post_meta( $post->ID, '_SnS', true );
+		$SnS = is_array( $SnS ) ? $SnS: array();
 		$styles = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
 
 		if ( ! empty( $styles[ 'classes_mce' ] ) )
@@ -37,6 +38,7 @@ class SnS_Admin_Meta_Box
 	static function tiny_mce_before_init( $initArray ) {
 		global $post;
 		$SnS = get_post_meta( $post->ID, '_SnS', true );
+		$SnS = is_array( $SnS ) ? $SnS: array();
 		$styles = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
 
 		// Add div as a format option, should probably use a string replace thing here.
@@ -73,12 +75,12 @@ class SnS_Admin_Meta_Box
 	 * Adds a styles sheet to TinyMCE via ajax that contains the current styles data.
 	 */
 	static function mce_css( $mce_css ) {
-		global $post;
 		$url = admin_url( 'admin-ajax.php' );
 		$url = wp_nonce_url( $url, 'sns_tinymce_styles' );
-		$url = add_query_arg( 'post_id', $post->ID, $url );
+		$url = add_query_arg( 'post_id', get_the_ID(), $url );
 		$url = add_query_arg( 'action', 'sns_tinymce_styles', $url );
-		$mce_css .= ',' . $url;
+		add_theme_support( 'editor-styles' );
+		add_editor_style( $url );
 		return $mce_css;
 	}
 
@@ -97,7 +99,7 @@ class SnS_Admin_Meta_Box
 				add_filter( 'contextual_help', array( 'SnS_Admin', 'help' ) );
 				add_filter( 'mce_buttons_2', array( __CLASS__, 'mce_buttons_2' ) );
 				add_filter( 'tiny_mce_before_init', array( __CLASS__, 'tiny_mce_before_init' ) );
-				add_filter( 'mce_css', array( __CLASS__, 'mce_css' ) );
+				add_filter( 'replace_editor', array( __CLASS__, 'mce_css' ) );
 			}
 		}
 	}
@@ -119,11 +121,13 @@ class SnS_Admin_Meta_Box
 	static function admin_meta_box( $post ) {
 		$registered_handles = Scripts_n_Styles::get_wp_registered();
 		$SnS = get_post_meta( $post->ID, '_SnS', true );
+		$SnS = is_array( $SnS ) ? $SnS: array();
 		$styles = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
 		$scripts = isset( $SnS['scripts'] ) ? $SnS[ 'scripts' ]: array();
+		$html = isset( $SnS['html'] ) ? $SnS[ 'html' ]: array();
 
 		$position = get_user_option( "current_sns_tab" );
-		if ( ! in_array( $position, array( 's0', 's1', 's2', 's3', 's4', 's5' ) ) ) $position = 's0';
+		if ( ! in_array( $position, array( 's0', 's1', 's2', 's3', 's4', 's5', 's6' ) ) ) $position = 's0';
 		wp_nonce_field( Scripts_n_Styles::$file, self::NONCE_NAME );
 		?>
 			<ul class="wp-tab-bar">
@@ -133,6 +137,7 @@ class SnS_Admin_Meta_Box
 				<li<?php echo ( 's3' == $position ) ? ' class="wp-tab-active"': ''; ?>><a href="#SnS_enqueue_scripts-tab"><?php _e( 'Include Scripts', 'scripts-n-styles' ) ?></a></li>
 				<li<?php echo ( 's4' == $position ) ? ' class="wp-tab-active"': ''; ?>><a href="#SnS_shortcodes-tab"><?php _e( 'Shortcodes', 'scripts-n-styles' ) ?></a></li>
 				<li<?php echo ( 's5' == $position ) ? ' class="wp-tab-active"': ''; ?> style="display:none"><a href="#SnS_post_styles-tab"><?php _e( 'Dropdown', 'scripts-n-styles' ) ?></a></li>
+				<li<?php echo ( 's6' == $position ) ? ' class="wp-tab-active"': ''; ?>><a href="#SnS_html-tab"><?php _e( 'HTML', 'scripts-n-styles' ) ?></a></li>
 			</ul>
 
 			<div class="wp-tab-panel" id="SnS_scripts-tab">
@@ -247,6 +252,7 @@ class SnS_Admin_Meta_Box
 					<?php
 					$meta_name = 'SnS_shortcodes';
 					$SnS = get_post_meta( $post->ID, '_SnS', true );
+					$SnS = is_array( $SnS ) ? $SnS: array();
 					$shortcodes = isset( $SnS['shortcodes'] ) ? $SnS[ 'shortcodes' ] : array();
 					?>
 					<label for="<?php echo $meta_name; ?>">Name: </label>
@@ -265,6 +271,20 @@ class SnS_Admin_Meta_Box
 						<?php } ?>
 					<?php } ?>
 					</div>
+				</div>
+			</div>
+
+			<div class="wp-tab-panel" id="SnS_html-tab">
+				<p><em><?php _e( "<strong>HTML</strong> for the <code>head</code> element", 'scripts-n-styles' ) ?> ...</em></p>
+				<label for="SnS_html_in_head" class="title"><?php _e( '<strong>HTML</strong> (for the <code>head</code> element):', 'scripts-n-styles' ) ?> </label>
+				<div class="html">
+				<textarea class="codemirror html" name="SnS_html_in_head" id="SnS_html_in_head" rows="5" cols="40" style="width: 98%;"><?php echo isset( $html[ 'html_in_head' ] ) ? esc_textarea( $html[ 'html_in_head' ] ) : ''; ?></textarea>
+				</div>
+				<p>&nbsp;</p>
+				<p><em><?php _e( "<strong>HTML</strong> for the <code>bottom of the body</code> element", 'scripts-n-styles' ) ?> ...</em></p>
+				<label for="SnS_html_in_footer" class="title"><strong><?php _e( '<strong>HTML</strong> (for the <code>bottom of the body</code>):', 'scripts-n-styles' ) ?></strong>: </label>
+				<div class="html">
+				<textarea class="codemirror html" name="SnS_html_in_footer" id="SnS_html_in_footer" rows="5" cols="40" style="width: 98%;"><?php echo isset( $html[ 'html_in_footer' ] ) ? esc_textarea( $html[ 'html_in_footer' ] ) : ''; ?></textarea>
 				</div>
 			</div>
 		<?php
@@ -333,9 +353,10 @@ class SnS_Admin_Meta_Box
 		*/
 
 		$SnS = get_post_meta( $post_id, '_SnS', true );
-		$SnS = is_array( $SnS ) ? $SnS: array(); // Something changed in PHP 7/WP 4.8
+		$SnS = is_array( $SnS ) ? $SnS: array(); // automatic array conversion became an error in PHP 7.1
 		$scripts = isset( $SnS['scripts'] ) ? $SnS[ 'scripts' ]: array();
 		$styles  = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
+		$html    = isset( $SnS['html'] ) ? $SnS[ 'html' ]: array();
 
 		$scripts = self::maybe_set( $scripts, 'scripts_in_head' );
 		$scripts = self::maybe_set( $scripts, 'scripts' );
@@ -343,6 +364,8 @@ class SnS_Admin_Meta_Box
 		$styles  = self::maybe_set( $styles, 'styles' );
 		$styles  = self::maybe_set( $styles, 'classes_body' );
 		$styles  = self::maybe_set( $styles, 'classes_post' );
+		$html    = self::maybe_set( $html, 'html_in_head' );
+		$html    = self::maybe_set( $html, 'html_in_footer' );
 
 		$shortcodes = array();
 		$SnS_shortcodes = isset( $_REQUEST[ 'SnS_shortcodes' ] ) ? $_REQUEST[ 'SnS_shortcodes' ]: array();
@@ -392,6 +415,13 @@ class SnS_Admin_Meta_Box
 			$SnS['styles'] = $styles;
 		}
 
+		if ( empty( $html ) ) {
+			if ( isset( $SnS['html'] ) )
+				unset( $SnS['html'] );
+		} else {
+			$SnS['html'] = $html;
+		}
+
 		if ( empty( $shortcodes ) ) {
 			if ( isset( $SnS['shortcodes'] ) )
 				unset( $SnS['shortcodes'] );
@@ -419,4 +449,3 @@ class SnS_Admin_Meta_Box
 		return $o;
 	}
 }
-?>

@@ -1,18 +1,20 @@
 <?php
 /*
-Plugin Name: Scripts n Styles
-Plugin URI: http://www.unfocus.com/projects/scripts-n-styles/
-Description: Allows WordPress admin users the ability to add custom CSS and JavaScript directly to individual Post, Pages or custom post types.
-Author: unFocus Projects
-Author URI: http://www.unfocus.com/
-Version: 3.4.2
-License: GPLv3 or later
-Text Domain: scripts-n-styles
+Plugin Name:  Scripts n Styles
+Plugin URI:   https://www.unfocus.com/projects/scripts-n-styles/
+Description:  Allows WordPress admin users the ability to add custom CSS and JavaScript directly to individual Post, Pages or custom post types.
+Author:       unFocus Projects
+Author URI:   https://www.unfocus.com/
+Version:      3.5.8
+License:      GPLv3 or later
+License URI:  https://www.gnu.org/licenses/gpl-3.0.html
+Text Domain:  scripts-n-styles
+Domain Path:  /languages
 */
 
 /*  The Scripts n Styles WordPress Plugin
-	Copyright (c) 2010-2017  Kenneth Newman  <http://www.unfocus.com/>
-	Copyright (c) 2012  Kevin Newman  <http://www.unfocus.com/>
+	Copyright (c) 2010-2019  Kenneth Newman  <https://www.unfocus.com/>
+	Copyright (c) 2012  Kevin Newman  <https://www.unfocus.com/>
 	Copyright (c) 2012-2013  adcSTUDIO LLC <http://www.adcstudio.com/>
 
 	Scripts n Styles is free software; you can redistribute it and/or
@@ -31,16 +33,6 @@ Text Domain: scripts-n-styles
 	This file incorporates work covered by other licenses and permissions.
 */
 
-if ( version_compare( PHP_VERSION, '5.4', '<' ) ) :
-	function sns_disable_update( $value ) {
-		if( isset( $value->response[plugin_basename( __FILE__ )] ) ) {
-			unset( $value->response[plugin_basename( __FILE__ )] );
-		}
-		return $value;
-	}
-	add_filter( 'site_transient_update_plugins', 'sns_disable_update' );
-endif;
-
 /**
  * Scripts n Styles
  *
@@ -57,12 +49,12 @@ endif;
  * not deal with granting any capabilities.
  *
  * @package Scripts_n_Styles
- * @link http://www.unfocus.com/projects/scripts-n-styles/ Plugin URI
+ * @link https://www.unfocus.com/projects/scripts-n-styles/ Plugin URI
  * @author unFocus Projects
- * @link http://www.unfocus.com/ Author URI
- * @version 3.4.2
+ * @link https://www.unfocus.com/ Author URI
+ * @version 3.5.8
  * @license http://opensource.org/licenses/gpl-license.php GNU Public License
- * @copyright Copyright (c) 2010 - 2017, Kenneth Newman
+ * @copyright Copyright (c) 2010 - 2019, Kenneth Newman
  * @copyright Copyright (c) 2012, Kevin Newman
  * @copyright Copyright (c) 2012 - 2013, adcSTUDIO LLC
  *
@@ -78,7 +70,7 @@ class Scripts_n_Styles
 	/**#@+
 	 * @static
 	 */
-	const VERSION = '3.4.2';
+	const VERSION = '3.5.8';
 	static $file = __FILE__;
 	static $cm_themes = array( 'default', '3024-day', '3024-night', 'ambiance',
 		'base16-dark', 'base16-light',
@@ -94,14 +86,37 @@ class Scripts_n_Styles
 	 * @static
 	 */
 	static function init() {
-		if ( is_admin() && ! ( defined('DISALLOW_UNFILTERED_HTML') && DISALLOW_UNFILTERED_HTML ) ) {
-			/*	NOTE: Setting the DISALLOW_UNFILTERED_HTML constant to
-				true in the wp-config.php would effectively disable this
-				plugin's admin because no user would have the capability.
+		if ( defined( 'DISALLOW_UNFILTERED_HTML' ) && DISALLOW_UNFILTERED_HTML ) {
+			/*
+			NOTE: Setting the DISALLOW_UNFILTERED_HTML constant to
+			true in the wp-config.php would effectively disable this
+			entire plugin.
 			*/
+			return;
+		}
+
+		// Only users with unfiltered_html can update the option.
+		add_filter( 'pre_update_option_SnS_options', function( $value, $old_value ) {
+			if ( ! current_user_can( 'unfiltered_html' ) ) {
+				return $old_value;
+			}
+			return $value;
+		}, 10, 2 );
+
+		// Only users with unfiltered_html can update the meta.
+		add_filter( 'update_post_metadata', function( $value, $object_id, $meta_key ) {
+			if ( '_SnS' === $meta_key ) {
+				if ( ! current_user_can( 'unfiltered_html' ) ) {
+					return false;
+				}
+			}
+		}, 10, 3 );
+
+		if ( is_admin() ) {
 			include_once( 'includes/class-sns-admin.php' );
 			SnS_Admin::init();
 		}
+
 		//register_theme_directory( WP_PLUGIN_DIR . "/" . basename( dirname( __FILE__ ) ) . '/theme/' );
 		add_action( 'plugins_loaded', array( __CLASS__, 'upgrade_check' ) );
 
@@ -112,6 +127,8 @@ class Scripts_n_Styles
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_scripts' ), 11 );
 		add_action( 'wp_head', array( __CLASS__, 'scripts_in_head' ), 11 );
 		add_action( 'wp_footer', array( __CLASS__, 'scripts' ), 11 );
+		add_action( 'wp_head', array( __CLASS__, 'html_in_head' ), 11 );
+		add_action( 'wp_footer', array( __CLASS__, 'html_in_footer' ), 11 );
 
 		add_action( 'plugins_loaded', array( __CLASS__, 'add_shortcodes' ) );
 		add_action( 'widgets_init', array( __CLASS__, 'add_widget' ) );
@@ -153,7 +170,7 @@ class Scripts_n_Styles
 		add_shortcode( 'sns_shortcode', array( __CLASS__, 'shortcode' ) );
 		add_shortcode( 'hoops', array( __CLASS__, 'shortcode' ) );
 	}
-	static function shortcode( $atts, $content = null, $tag ) {
+	static function shortcode( $atts, $content = null ) {
 		global $post;
 		extract( shortcode_atts( array( 'name' => 0, ), $atts ) );
 		$output = '';
@@ -177,7 +194,7 @@ class Scripts_n_Styles
 
 		return $output;
 	}
-	static function hoops_widget( $atts, $content = null, $tag ) {
+	static function hoops_widget( $atts, $content = null ) {
 		$options = get_option( 'SnS_options' );
 		$hoops = $options['hoops']['shortcodes'];
 
@@ -220,7 +237,7 @@ class Scripts_n_Styles
 			'user-suggest', 'admin-bar', 'wplink', 'wpdialogs', 'wpdialogs-popup', 'word-count', 'media-upload', 'hoverIntent', 'customize-base',
 			'customize-loader', 'customize-preview', 'customize-controls', 'accordion', 'shortcode', 'media-models', 'media-views',
 			'media-editor', 'mce-view', 'less.js', 'coffeescript', 'chosen', 'coffeelint', 'mustache', 'html5shiv', 'html5shiv-printshiv',
-			'google-diff-match-patch', 'codemirror'
+			'google-diff-match-patch', 'sns-codemirror'
 		);
 	}
 	static function register() {
@@ -237,21 +254,21 @@ class Scripts_n_Styles
 		//wp_register_script( 'html5shiv-printshiv', $vendor . 'html5shiv-printshiv.js', array(), '3.6.2' );
 
 		//wp_register_script( 'google-diff-match-patch', $vendor . 'codemirror/diff_match_patch.js', array() );
-		wp_register_script( 'codemirror', $vendor . 'codemirror/codemirror-compressed.js', array( /*'google-diff-match-patch'*/ ), '3.16' );
-		wp_register_style(  'codemirror', $vendor . 'codemirror/codemirror-compressed.css', array(), '3.16' );
+		wp_register_script( 'sns-codemirror', $vendor . 'codemirror/codemirror-compressed.js', array( /*'google-diff-match-patch'*/ ), '3.16' );
+		wp_register_style(  'sns-codemirror', $vendor . 'codemirror/codemirror-compressed.css', array(), '3.16' );
 
 		$js = $dir . 'js/';
-		wp_register_script( 'sns-global-page', $js . 'global-page.js', array( 'jquery', 'codemirror', 'less.js', 'coffeescript', 'chosen' ), self::VERSION, true );
-		wp_register_script( 'sns-theme-page', $js . 'theme-page.js', array( 'jquery', 'codemirror', 'less.js', ), self::VERSION, true );
-		wp_register_script( 'sns-hoops-page', $js . 'hoops-page.js', array( 'jquery', 'codemirror' ), self::VERSION, true );
-		wp_register_script( 'sns-settings-page', $js . 'settings-page.js', array( 'jquery', 'codemirror' ), self::VERSION, true );
-		wp_register_script( 'sns-meta-box', $js . 'meta-box.js', array( 'editor', 'jquery-ui-tabs', 'codemirror', 'chosen' ), self::VERSION, true );
-		wp_register_script( 'sns-code-editor',  $js . 'code-editor.js',  array( 'editor', 'jquery-ui-tabs', 'codemirror' ), self::VERSION, true );
+		wp_register_script( 'sns-global-page', $js . 'global-page.js', array( 'jquery', 'sns-codemirror', 'less.js', 'coffeescript', 'chosen' ), self::VERSION, true );
+		wp_register_script( 'sns-theme-page', $js . 'theme-page.js', array( 'jquery', 'sns-codemirror', 'less.js', ), self::VERSION, true );
+		wp_register_script( 'sns-hoops-page', $js . 'hoops-page.js', array( 'jquery', 'sns-codemirror' ), self::VERSION, true );
+		wp_register_script( 'sns-settings-page', $js . 'settings-page.js', array( 'jquery', 'sns-codemirror' ), self::VERSION, true );
+		wp_register_script( 'sns-meta-box', $js . 'meta-box.js', array( 'editor', 'jquery-ui-tabs', 'sns-codemirror', 'chosen' ), self::VERSION, true );
+		wp_register_script( 'sns-code-editor',  $js . 'code-editor.js',  array( 'editor', 'jquery-ui-tabs', 'sns-codemirror' ), self::VERSION, true );
 
 		$css = $dir . 'css/';
-		wp_register_style(  'sns-options', $css . 'options-styles.css', array( 'codemirror' ), self::VERSION );
-		wp_register_style(  'sns-meta-box', $css . 'meta-box.css', array( 'codemirror' ), self::VERSION );
-		wp_register_style(  'sns-code-editor', $css . 'code-editor.css', array( 'codemirror' ), self::VERSION );
+		wp_register_style(  'sns-options', $css . 'options-styles.css', array( 'sns-codemirror' ), self::VERSION );
+		wp_register_style(  'sns-meta-box', $css . 'meta-box.css', array( 'sns-codemirror' ), self::VERSION );
+		wp_register_style(  'sns-code-editor', $css . 'code-editor.css', array( 'sns-codemirror' ), self::VERSION );
 	}
 
 	/**
@@ -262,14 +279,14 @@ class Scripts_n_Styles
 		// Global
 		$options = get_option( 'SnS_options' );
 		if ( ! empty( $options ) && ! empty( $options[ 'styles' ] ) ) {
-			?><style type="text/css" id="sns_global_styles"><?php
+			echo '<style type="text/css" id="sns_global_styles">';
 			echo $options[ 'styles' ];
-			?></style><?php
+			echo '</style>';
 		}
 		if ( ! empty( $options ) && ! empty( $options[ 'compiled' ] ) ) {
-			?><style type="text/css" id="sns_global_less_compiled"><?php
+			echo '<style type="text/css" id="sns_global_less_compiled">';
 			echo $options[ 'compiled' ];
-			?></style><?php
+			echo '</style>';
 		}
 
 		if ( ! is_singular() ) return;
@@ -278,9 +295,9 @@ class Scripts_n_Styles
 		$SnS = get_post_meta( $post->ID, '_SnS', true );
 		$styles = isset( $SnS['styles'] ) ? $SnS[ 'styles' ]: array();
 		if ( ! empty( $styles ) && ! empty( $styles[ 'styles' ] ) ) {
-			?><style type="text/css" id="sns_styles"><?php
+			echo '<style type="text/css" id="sns_styles">';
 			echo $styles[ 'styles' ];
-			?></style><?php
+			echo '</style>';
 		}
 	}
 
@@ -292,14 +309,14 @@ class Scripts_n_Styles
 		// Global
 		$options = get_option( 'SnS_options' );
 		if ( ! empty( $options ) && ! empty( $options[ 'scripts' ] ) ) {
-			?><script type="text/javascript" id="sns_global_scripts"><?php
+			echo '<script type="text/javascript" id="sns_global_scripts">';
 			echo $options[ 'scripts' ];
-			?></script><?php
+			echo '</script>';
 		}
 		if ( ! empty( $options ) && ! empty( $options[ 'coffee_compiled' ] ) ) {
-			?><script type="text/javascript" id="sns_global_coffee_compiled"><?php
+			echo '<script type="text/javascript" id="sns_global_coffee_compiled">';
 			echo $options[ 'coffee_compiled' ];
-			?></script><?php
+			echo '</script>';
 		}
 
 		if ( ! is_singular() ) return;
@@ -308,9 +325,9 @@ class Scripts_n_Styles
 		$SnS = get_post_meta( $post->ID, '_SnS', true );
 		$scripts = isset( $SnS['scripts'] ) ? $SnS[ 'scripts' ]: array();
 		if ( ! empty( $scripts ) && ! empty( $scripts[ 'scripts' ] ) ) {
-			?><script type="text/javascript" id="sns_scripts"><?php
+			echo '<script type="text/javascript" id="sns_scripts">';
 			echo $scripts[ 'scripts' ];
-			?></script><?php
+			echo '</script>';
 		}
 	}
 
@@ -322,9 +339,9 @@ class Scripts_n_Styles
 		// Global
 		$options = get_option( 'SnS_options' );
 		if ( ! empty( $options ) && ! empty( $options[ 'scripts_in_head' ] ) ) {
-			?><script type="text/javascript" id="sns_global_scripts_in_head"><?php
+			echo '<script type="text/javascript" id="sns_global_scripts_in_head">';
 			echo $options[ 'scripts_in_head' ];
-			?></script><?php
+			echo '</script>';
 		}
 
 		if ( ! is_singular() ) return;
@@ -333,9 +350,51 @@ class Scripts_n_Styles
 		$SnS = get_post_meta( $post->ID, '_SnS', true );
 		$scripts = isset( $SnS['scripts'] ) ? $SnS[ 'scripts' ]: array();
 		if ( ! empty( $scripts ) && ! empty( $scripts[ 'scripts_in_head' ] ) ) {
-			?><script type="text/javascript" id="sns_scripts_in_head"><?php
+			echo '<script type="text/javascript" id="sns_scripts_in_head">';
 			echo $scripts[ 'scripts_in_head' ];
-			?></script><?php
+			echo '</script>';
+		}
+	}
+
+	/**
+	* Theme Action: 'wp_head()'
+	* Outputs the globally and individually set HTML in the Theme's head element.
+	*/
+	static function html_in_head() {
+		// Global
+		$options = get_option( 'SnS_options' );
+		if ( ! empty( $options ) && ! empty( $options[ 'html_in_head' ] ) ) {
+			echo $options[ 'html_in_head' ];
+		}
+
+		if ( ! is_singular() ) return;
+		// Individual
+		global $post;
+		$SnS = get_post_meta( $post->ID, '_SnS', true );
+		$html = isset( $SnS['html'] ) ? $SnS[ 'html' ]: array();
+		if ( ! empty( $html ) && ! empty( $html[ 'html_in_head' ] ) ) {
+			echo $html[ 'html_in_head' ];
+		}
+	}
+
+	/**
+	 * Theme Action: 'wp_footer()'
+	 * Outputs the globally and individually set Scripts at the end of the Theme's body element.
+	 */
+	static function html_in_footer() {
+		// Global
+		$options = get_option( 'SnS_options' );
+		if ( ! empty( $options ) && ! empty( $options[ 'html_in_footer' ] ) ) {
+			echo $options[ 'html_in_footer' ];
+		}
+
+		if ( ! is_singular() ) return;
+		// Individual
+		global $post;
+		$SnS = get_post_meta( $post->ID, '_SnS', true );
+		$html = isset( $SnS['html'] ) ? $SnS[ 'html' ]: array();
+		if ( ! empty( $html ) && ! empty( $html[ 'html_in_footer' ] ) ) {
+			echo $html[ 'html_in_footer' ];
 		}
 	}
 
@@ -479,4 +538,3 @@ class SnS_Widget extends WP_Widget
 		<?php
 	}
 }
-?>

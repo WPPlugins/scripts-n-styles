@@ -163,6 +163,7 @@ class SnS_List_Usage extends WP_List_Table {
 	function _add_meta_data( $posts ) {
 		foreach( $posts as $post) {
 			$SnS = get_post_meta( $post->ID, '_SnS', true );
+			$SnS = is_array( $SnS ) ? $SnS: array();
 			$styles = isset( $SnS[ 'styles' ] ) ? $SnS[ 'styles' ]: array();
 			$scripts = isset( $SnS[ 'scripts' ] ) ? $SnS[ 'scripts' ]: array();
 			if ( ! empty( $styles ) )
@@ -173,4 +174,3 @@ class SnS_List_Usage extends WP_List_Table {
 		return $posts;
 	}
 }
-?>

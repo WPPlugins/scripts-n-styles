@@ -91,7 +91,7 @@ class SnS_Form
 		$output .= '</select>';
 		if ( ! empty( $show_current ) && ! empty( $selected ) ) {
 			$output .= '<p>' . $show_current;
-			foreach ( $selected as $handle ) $output .= '<code>' . $handle . '</code> ';
+			foreach ( $selected as $handle ) $output .= '<code>' . esc_html( $handle ) . '</code> ';
 			$output .= '</p>';
 		}
 		echo $output;
@@ -183,4 +183,3 @@ class SnS_Form
 		<?php
 	}
 }
-?>

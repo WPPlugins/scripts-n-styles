@@ -168,4 +168,3 @@ class SnS_Theme_Page
 		<?php
 	}
 }
-?>

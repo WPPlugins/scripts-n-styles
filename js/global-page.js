@@ -24,6 +24,10 @@ jQuery( document ).ready( function( $ ) {
 		CodeMirror.fromTextArea( this, { lineNumbers: true, mode: "css", theme: theme } );
 	});
 
+	$( "textarea.html" ).each( function() {
+		CodeMirror.fromTextArea( this, { lineNumbers: true, mode: "text/html", theme: theme } );
+	});
+
 	lessOutput = CodeMirror.fromTextArea( $( '#compiled' ).get(0), { lineNumbers: true, mode: "css", theme: theme, readOnly: true } );
 	coffeeOutput = CodeMirror.fromTextArea( $( '#coffee_compiled' ).get(0), { lineNumbers: true, mode: "javascript", theme: theme, readOnly: true } );
 

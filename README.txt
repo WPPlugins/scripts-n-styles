@@ -1,13 +1,14 @@
 === Scripts n Styles ===
 Contributors: WraithKenny, CaptainN
 Tags: admin, CSS, javascript, code, custom, Style
-Requires at least: 4.7.2
-Tested up to: 4.8.1
-Stable tag: 3.4.2
+Requires at least: 5.0
+Tested up to: 6.2.2
+Requires PHP: 7.4
+Stable tag: 3.5.8
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
-This plugin allows Admin users to individually add custom CSS, Classes and JavaScript directly to Post, Pages or any other custom post types.
+This plugin allows Admin users to individually add HTML, custom CSS, Classes and JavaScript directly to Post, Pages or any other custom post types.
 
 == Description ==
 
@@ -23,11 +24,7 @@ Because only well trusted users should ever be allowed to insert JavaScript dire
 *   CSS Styles are embeded, not linked, at the bottom of the `head` element with `style` tags by using `wp-head`. If your theme doesn't have this hook, this plugin (as well as most others) won't work.
 *   JavaScript is embeded, not linked, at the bottom of the `body` (or `head`) element with `script` tags by using `wp-footer` (or `wp-head`). If your theme doesn't have this hook, this plugin (as well as most others) won't work.
 *   **There is no input validation.** This plugin puts exactly what you type in the meta box directly into the `html` with no error checking. You are an Admin, and we trust you to be carefull. Try not to break anything.
-*	Do to the licensing of the libraries used, this plugin is released "GPL 3.0 or later" if you care about those things.
-
-= Contact: =
-
-You'll have better luck contacting the other if you try me on [Twitter](http://twitter.com/WraithKenny) and [Github](https://github.com/unFocus/Scripts-n-Styles/issues). If that fails, I have an [open thread](http://wordpress.org/support/topic/contacting-scripts-n-styles-author "Contacting Scripts n Styles' author") on the support forums that will trigger an email.
+*   Do to the licensing of the libraries used, this plugin is released "GPL 3.0 or later" if you care about those things.
 
 == Installation ==
 
@@ -57,6 +54,40 @@ Sure, if you are an Admin, just go to the plugin editor and wipe out the uninsta
 6. Your styles are reflected in the Editor.
 
 == Changelog ==
+
+= 3.5.8 =
+* Hardening select fields
+
+= 3.5.7 =
+* Hardening meta
+
+= 3.5.5 =
+* Restore activation hook
+
+= 3.5.4 =
+* Hardening
+
+= 3.5.3 =
+* No longer auto upgrading meta
+* DISALLOW_UNFILTERED_HTML disables everything, not just admin screens
+
+= 3.5.2 =
+* Fix PHP 8 notice
+
+= 3.5.1 =
+* Fix JS error in Classic mode
+
+= 3.5 =
+* Fix some functionality for Gutenberg
+* Add arbitrary HTML fields
+
+= 3.4.4 =
+* Rename codemirror handle for compatibility
+
+= 3.4.3 =
+* No newline at end of file
+* Remove closing php tags
+* More guards against PHP 7.1 array conversion breaking change
 
 = 3.4.2 =
 * Silence alert debug message.
